@@ -1,0 +1,4 @@
+FROM nginx:stable-alpine
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY dist/ /var/www/kinetica/
+EXPOSE 80

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181A1D">
+  <meta name="description" content="Инженерный симулятор четырёхсуставного манипулятора с прямой кинематикой и решателем DLS.">
+  <title>Симулятор R4 · Кинетика</title>
+</head>
+<body>
+  <div id="app">
+    <header class="toolbar">
+      <div class="brand"><span class="brand-icon"><i data-lucide="bot"></i></span><h1>Симулятор <b>R4</b></h1></div>
+      <div class="toolbar-group mode-switch" role="group" aria-label="Режим работы">
+        <label><input type="radio" name="mode" value="auto" checked><span>Авто</span></label>
+        <label><input type="radio" name="mode" value="step"><span>Пошагово</span></label>
+      </div>
+      <div class="toolbar-group transport" aria-label="Управление движением">
+        <button id="solve" class="button start-button" type="submit" form="target-form" title="Запустить расчёт"><i data-lucide="play"></i><span id="solve-label">Запуск</span></button>
+        <button id="pause" class="button" type="button" aria-pressed="false" disabled><i data-lucide="pause"></i><span id="pause-label">Пауза</span></button>
+        <button id="step" class="button icon-button" type="button" title="Следующая итерация" aria-label="Следующая итерация" hidden><i data-lucide="step-forward"></i></button>
+        <button id="reset-pose" class="button" type="button" title="Сбросить позу"><i data-lucide="rotate-ccw"></i><span>Сброс</span></button>
+      </div>
+      <div class="toolbar-spacer"></div>
+      <div class="toolbar-group toolbar-end">
+        <button class="button icon-button collapsed-toggle" type="button" data-panel="scene" aria-controls="scene-panel" aria-expanded="true" aria-label="Показать дерево сцены" title="Показать дерево сцены" hidden><i data-lucide="panel-left-open"></i></button>
+        <button class="button icon-button collapsed-toggle" type="button" data-panel="inspector" aria-controls="inspector-panel" aria-expanded="true" aria-label="Показать параметры" title="Показать параметры" hidden><i data-lucide="panel-right-open"></i></button>
+        <button class="button icon-button collapsed-toggle" type="button" data-panel="timeline" aria-controls="timeline-panel" aria-expanded="true" aria-label="Показать нижнюю панель" title="Показать нижнюю панель" hidden><i data-lucide="panel-bottom-open"></i></button>
+        <label class="camera-select"><i data-lucide="box"></i><select id="camera-view" aria-label="Вид камеры">
+          <option value="iso">Изометрия</option><option value="front">Спереди</option><option value="side">Сбоку</option><option value="top">Сверху</option>
+          <option value="back">Сзади</option><option value="left">Слева</option><option value="bottom">Снизу</option><option value="custom" hidden>Свободный вид</option>
+        </select><i data-lucide="chevron-down"></i></label>
+        <button id="fullscreen" class="button icon-button" type="button" title="Полноэкранный режим" aria-label="Полноэкранный режим" aria-pressed="false"><i data-lucide="maximize"></i></button>
+        <button id="open-settings" class="button icon-button" type="button" title="Настройки" aria-label="Настройки"><i data-lucide="settings-2"></i></button>
+      </div>
+    </header>
+
+    <main id="workbench" class="workbench">
+      <aside class="panel scene-panel" id="scene-panel" aria-labelledby="scene-title">
+        <header class="panel-head"><h2 id="scene-title"><i data-lucide="list-tree"></i> Сцена</h2><button class="icon-button panel-toggle" type="button" data-panel="scene" aria-controls="scene-panel" aria-expanded="true" aria-label="Свернуть дерево сцены" title="Свернуть дерево сцены"><i data-lucide="panel-left-close"></i></button></header>
+        <nav class="scene-tree" aria-label="Дерево сцены">
+          <details open>
+            <summary><i data-lucide="chevron-right" class="tree-chevron"></i><i data-lucide="bot"></i><span>Манипулятор R4</span></summary>
+            <div class="tree-branch" id="robot-tree"></div>
+          </details>
+          <details open>
+            <summary><i data-lucide="chevron-right" class="tree-chevron"></i><i data-lucide="box"></i><span>Рабочая зона</span></summary>
+            <div class="tree-branch" id="workspace-tree"></div>
+          </details>
+          <details open>
+            <summary><i data-lucide="chevron-right" class="tree-chevron"></i><i data-lucide="map-pin"></i><span>Целевые точки</span><span class="tree-count" id="tree-count">0</span></summary>
+            <div class="tree-branch" id="points-tree"></div>
+          </details>
+          <details open>
+            <summary><i data-lucide="chevron-right" class="tree-chevron"></i><i data-lucide="route"></i><span>Маршруты</span></summary>
+            <div class="tree-branch" id="route-tree"></div>
+          </details>
+        </nav>
+        <footer class="panel-foot"><span class="connection-dot"></span><span>Модель 4R</span><span class="foot-unit">мм · °</span></footer>
+      </aside>
+
+      <div id="resize-scene" class="splitter splitter-column" role="separator" aria-label="Ширина дерева сцены" aria-orientation="vertical" aria-controls="scene-panel" tabindex="0"></div>
+
+      <section class="scene-view" aria-labelledby="viewport-title">
+        <div class="scene-surface" id="viewport">
+          <div class="viewport-heading"><i data-lucide="box"></i><h2 id="viewport-title">3D-сцена</h2><span></span><small id="view-label">Изометрия</small></div>
+          <div class="viewport-tools" aria-label="Инструменты камеры">
+            <button id="zoom-in" class="icon-button" type="button" aria-label="Приблизить" title="Приблизить"><i data-lucide="plus"></i></button>
+            <button id="zoom-out" class="icon-button" type="button" aria-label="Отдалить" title="Отдалить"><i data-lucide="minus"></i></button>
+            <button id="reset-camera" class="icon-button" type="button" aria-label="Вернуть исходный ракурс" title="Вернуть исходный ракурс"><i data-lucide="focus"></i></button>
+          </div>
+          <div id="orientation-cube" class="orientation-cube" aria-label="Куб ориентации">
+            <div class="orientation-solid">
+              <button type="button" data-view="front" aria-label="Вид спереди">СПЕРЕДИ</button><button type="button" data-view="back" aria-label="Вид сзади">СЗАДИ</button>
+              <button type="button" data-view="left" aria-label="Вид слева">СЛЕВА</button><button type="button" data-view="side" aria-label="Вид сбоку">СБОКУ</button>
+              <button type="button" data-view="top" aria-label="Вид сверху">СВЕРХУ</button><button type="button" data-view="bottom" aria-label="Вид снизу">СНИЗУ</button>
+            </div>
+          </div>
+          <span class="axis-label axis-x" hidden>X</span><span class="axis-label axis-y" hidden>Y</span><span class="axis-label axis-z" hidden>Z</span>
+          <span class="joint-label" hidden>J1</span><span class="joint-label" hidden>J2</span><span class="joint-label" hidden>J3</span><span class="joint-label" hidden>J4</span>
+          <span class="tcp-label" hidden>TCP</span>
+          <div class="target-label" hidden><strong>Цель</strong><span id="target-label-value"></span></div>
+          <div id="webgl-message" class="webgl-message" hidden></div>
+          <div class="viewport-legend" aria-hidden="true"><span><i class="legend-line"></i> Траектория TCP</span><span><i class="legend-point"></i> Цель</span></div>
+          <div class="viewport-foot"><span><i data-lucide="axis-3d"></i> Z вверх</span><span id="grid-step">Сетка 100 мм</span><span class="viewport-hint">ЛКМ · цель &nbsp; / &nbsp; ПКМ · высота &nbsp; / &nbsp; СКМ · панорама</span></div>
+        </div>
+      </section>
+
+      <div id="resize-inspector" class="splitter splitter-column" role="separator" aria-label="Ширина панели параметров" aria-orientation="vertical" aria-controls="inspector-panel" tabindex="0"></div>
+
+      <aside class="panel inspector-panel" id="inspector-panel" aria-labelledby="inspector-title">
+        <header class="panel-head"><h2 id="inspector-title"><i data-lucide="sliders-horizontal"></i> Параметры</h2><button class="icon-button panel-toggle" type="button" data-panel="inspector" aria-controls="inspector-panel" aria-expanded="true" aria-label="Свернуть параметры" title="Свернуть параметры"><i data-lucide="panel-right-close"></i></button></header>
+        <div class="inspector-body">
+          <section class="inspector-section coordinate-section">
+            <div class="section-head"><h3>Целевые координаты</h3><span>мм</span></div>
+            <form id="target-form">
+              <div class="coordinates">
+                <label><span class="axis-x">X</span><input aria-label="Координата X" name="x" type="number" step="any" required></label>
+                <label><span class="axis-y">Y</span><input aria-label="Координата Y" name="y" type="number" step="any" required></label>
+                <label><span class="axis-z">Z</span><input aria-label="Координата Z" name="z" type="number" step="any" required></label>
+              </div>
+            </form>
+            <div class="section-head actual-head"><h3>Фактические координаты</h3><span>мм</span></div>
+            <div class="actual-coordinates" id="tcp-value"><span><b class="axis-x">X</b><output>—</output></span><span><b class="axis-y">Y</b><output>—</output></span><span><b class="axis-z">Z</b><output>—</output></span></div>
+          </section>
+
+          <section class="inspector-section joints-section">
+            <div class="section-head"><h3>Углы суставов</h3><button class="text-button" id="edit-joints" type="button" title="Ручное управление суставами">Ручной ввод</button></div>
+            <div class="joint-telemetry" aria-label="Сравнение рассчитанных и фактических углов">
+              <div><span class="joint-column-head">Сустав</span><span><b>J1</b> <small>Основание</small></span><span><b>J2</b> <small>Плечо</small></span><span><b>J3</b> <small>Локоть</small></span><span><b>J4</b> <small>Запястье</small></span></div>
+              <div id="angles-planned"><span class="joint-column-head">Расчёт</span><output>—</output><output>—</output><output>—</output><output>—</output></div>
+              <div id="angles-actual"><span class="joint-column-head">Факт</span><output>—</output><output>—</output><output>—</output><output>—</output></div>
+              <div id="angles-delta"><span class="joint-column-head">Δ угол</span><output>—</output><output>—</output><output>—</output><output>—</output></div>
+            </div>
+            <div class="orientation-readout"><span>Ориентация TCP</span><div id="orientation-value"></div></div>
+          </section>
+
+          <section class="inspector-section solver-section" id="solver-status" data-status="idle">
+            <div class="section-head"><h3>Решатель DLS</h3><div class="analysis-actions"><button id="show-telemetry" class="text-button" type="button">Данные</button><button id="show-matrices" class="text-button" type="button">Матрицы</button></div></div>
+            <div class="status-heading" role="status"><i></i><strong id="status-title">Ожидание запуска</strong></div>
+            <p id="status-detail">Выберите цель или запустите маршрут.</p>
+            <div class="solver-metrics">
+              <div><span>Ошибка TCP</span><strong id="error-value">—</strong><small>мм</small></div>
+              <div><span>Итерации</span><strong id="iteration-value">0</strong></div>
+              <div><span>Ошибка DLS</span><strong id="solver-error">—</strong><small>мм</small></div>
+            </div>
+          </section>
+
+          <section class="inspector-section convergence-section">
+            <div class="section-head"><h3>Сходимость</h3><div class="analysis-actions"><button id="convergence-log" class="text-button" type="button" aria-pressed="false" title="Логарифмическая шкала">Лог</button><button id="show-dls" class="text-button" type="button">Расчёт DLS</button></div></div>
+            <div class="plot-meta"><span>Ошибка, мм</span><span id="plot-mode">Предпросмотр</span></div>
+            <canvas id="convergence-plot" role="img" aria-label="График ошибки по итерациям решателя"></canvas>
+            <output id="convergence-tip" hidden></output>
+          </section>
+        </div>
+      </aside>
+
+      <div id="resize-timeline" class="splitter splitter-row" role="separator" aria-label="Высота нижней панели" aria-orientation="horizontal" aria-controls="timeline-panel" tabindex="0"></div>
+
+      <section id="timeline-panel" class="panel timeline-panel" aria-label="Маршрут и журнал">
+        <header class="timeline-header">
+          <div class="bottom-tabs" role="tablist" aria-label="Нижняя панель">
+            <button id="tab-route" type="button" role="tab" aria-selected="true" aria-controls="panel-route"><i data-lucide="route"></i> Маршрут <span id="route-count">0</span></button>
+            <button id="tab-iterations" type="button" role="tab" aria-selected="false" aria-controls="panel-iterations" tabindex="-1"><i data-lucide="activity"></i> Итерации <span id="history-count">0</span></button>
+            <button id="tab-events" type="button" role="tab" aria-selected="false" aria-controls="panel-events" tabindex="-1"><i data-lucide="list"></i> Журнал</button>
+          </div>
+          <div class="timeline-actions">
+            <button id="add-point" class="button" type="button" title="Добавить точку"><i data-lucide="plus"></i><span>Добавить точку</span></button>
+            <button id="run-route" class="button route-run" type="button" title="Запустить маршрут" disabled><i data-lucide="play"></i><span id="route-label">Запустить маршрут</span></button>
+            <button id="clear-route" class="icon-button" type="button" aria-label="Очистить маршрут" title="Очистить маршрут"><i data-lucide="trash-2"></i></button>
+            <button class="icon-button panel-toggle" type="button" data-panel="timeline" aria-controls="timeline-panel" aria-expanded="true" aria-label="Свернуть нижнюю панель" title="Свернуть нижнюю панель"><i data-lucide="panel-bottom-close"></i></button>
+          </div>
+        </header>
+        <div class="timeline-content">
+          <div class="bottom-data">
+            <div id="panel-route" class="bottom-tab-panel" role="tabpanel" aria-labelledby="tab-route">
+              <table class="data-table route-table"><thead><tr><th>Точка</th><th>X, мм</th><th>Y, мм</th><th>Z, мм</th><th><span class="sr-only">Действия</span></th></tr></thead><tbody id="route-list"></tbody></table>
+              <p class="empty-note" id="route-empty" hidden>Добавьте цель для построения маршрута.</p>
+            </div>
+            <div id="panel-iterations" class="bottom-tab-panel" role="tabpanel" aria-labelledby="tab-iterations" hidden>
+              <div class="log-tools">
+                <button id="show-calculations" class="text-button" type="button">Расчёты</button>
+                <button id="history-export" class="text-button" type="button" disabled>CSV</button>
+                <button id="results-export" class="text-button" type="button">Результаты JSON</button>
+                <button id="report-export" class="text-button" type="button" disabled>Отчёт HTML</button>
+                <button id="history-clear" class="text-button" type="button" disabled>Очистить</button>
+              </div>
+              <table class="data-table history-table"><thead><tr><th>Расчёт</th><th>Шаг</th><th>J1, °</th><th>J2, °</th><th>J3, °</th><th>J4, °</th><th>X, мм</th><th>Y, мм</th><th>Z, мм</th><th>Ошибка, мм</th><th>Состояние</th></tr></thead><tbody id="history-rows"></tbody></table>
+            </div>
+            <div id="panel-events" class="bottom-tab-panel" role="tabpanel" aria-labelledby="tab-events" hidden><ol id="event-log" class="event-log"></ol></div>
+          </div>
+          <div class="playback">
+            <div class="playback-head"><h3>Временная шкала</h3><label>Скорость <select id="playback-speed" aria-label="Скорость воспроизведения"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label></div>
+            <div class="playback-controls">
+              <button id="timeline-start" class="icon-button" type="button" title="Начало записи" aria-label="Начало записи" disabled><i data-lucide="skip-back"></i></button>
+              <button id="timeline-play" class="icon-button" type="button" title="Воспроизвести запись" aria-label="Воспроизвести запись" disabled><i data-lucide="play"></i></button>
+              <button id="timeline-end" class="icon-button" type="button" title="Конец записи" aria-label="Конец записи" disabled><i data-lucide="skip-forward"></i></button>
+              <output id="timeline-clock">00:00.00</output><span id="timeline-duration">/ 00:00.00</span>
+            </div>
+            <input id="timeline-slider" type="range" min="0" max="1" value="0" step="1" aria-label="Позиция на временной шкале" disabled>
+            <div id="timeline-points" class="timeline-points" aria-label="Точки маршрута"></div>
+          </div>
+          <div class="event-preview"><h3><i data-lucide="list"></i> Последние события</h3><ol id="event-preview" class="event-log"></ol></div>
+        </div>
+      </section>
+    </main>
+    <p class="project-message" id="project-message" role="status" hidden></p>
+
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <div class="dialog-title"><h2 id="settings-title"><i data-lucide="settings-2"></i> Настройки</h2><form method="dialog"><button class="icon-button" type="submit" aria-label="Закрыть настройки"><i data-lucide="x"></i></button></form></div>
+      <div class="settings-tabs" role="tablist" aria-label="Настройки симулятора">
+        <button type="button" id="tab-config" role="tab" aria-selected="true" aria-controls="panel-config">Параметры</button>
+        <button type="button" id="tab-joints" role="tab" aria-selected="false" aria-controls="panel-joints" tabindex="-1">Суставы</button>
+        <button type="button" id="tab-project" role="tab" aria-selected="false" aria-controls="panel-project" tabindex="-1">Проект</button>
+      </div>
+      <div class="settings-panel" id="panel-config" role="tabpanel" aria-labelledby="tab-config">
+        <form id="config-form">
+          <div class="section-head"><h3>Размеры звеньев</h3><span>мм</span></div>
+          <div class="settings-grid">
+            <label>Высота основания<input name="baseHeight" type="number" min="0" step="any" required></label>
+            <label>Длина плеча<input name="length0" type="number" step="any" required></label>
+            <label>Длина предплечья<input name="length1" type="number" step="any" required></label>
+            <label>Конечное звено<input name="length2" type="number" step="any" required></label>
+          </div>
+          <div class="section-head config-heading"><h3>Углы и пределы</h3><span>°</span></div>
+          <div class="angle-settings" id="angle-settings"></div>
+          <div class="section-head config-heading"><h3>Решатель DLS</h3></div>
+          <div class="settings-grid">
+            <label>Допуск, мм<input name="tolerance" type="number" step="any" required></label>
+            <label>Демпфирование λ<input name="damping" type="number" step="any" required></label>
+            <label>Коэффициент α<input name="alpha" type="number" max="1" step="any" required></label>
+            <label>Макс. шаг, °<input name="maxDelta" type="number" step="any" required></label>
+            <label>Макс. итераций<input name="maxIterations" type="number" min="1" step="1" required></label>
+          </div>
+          <p class="form-error" id="config-error" role="alert" hidden></p>
+          <button class="button start-button apply-config" type="submit"><i data-lucide="check"></i> Применить параметры</button>
+        </form>
+      </div>
+      <div class="settings-panel" id="panel-joints" role="tabpanel" aria-labelledby="tab-joints" hidden>
+        <div class="section-head"><h3>Ручное управление</h3><span>°</span></div><div class="joint-controls" id="joint-controls"></div>
+      </div>
+      <div class="settings-panel project-panel" id="panel-project" role="tabpanel" aria-labelledby="tab-project" hidden>
+        <p>Файл проекта содержит параметры, позу, текущую цель и маршрут.</p>
+        <button id="open-project" class="button" type="button"><i data-lucide="folder-open"></i> Открыть JSON</button>
+        <button id="save-project" class="button" type="button"><i data-lucide="save"></i> Сохранить JSON</button>
+        <input type="file" id="project-file" accept=".json,application/json" hidden>
+      </div>
+    </dialog>
+
+    <dialog id="matrix-dialog" aria-labelledby="matrix-title">
+      <div class="dialog-title"><h2 id="matrix-title">Прямая кинематика</h2><form method="dialog"><button class="icon-button" type="submit" aria-label="Закрыть"><i data-lucide="x"></i></button></form></div>
+      <label class="matrix-picker">Преобразование<select id="matrix-select">
+        <option value="world-4">Мировая → TCP</option>
+        <option value="world-0">Мировая → J1</option><option value="world-1">Мировая → J2</option><option value="world-2">Мировая → J3</option><option value="world-3">Мировая → J4</option>
+        <option value="local-0">Локальная J1</option><option value="local-1">Локальная J2</option><option value="local-2">Локальная J3</option><option value="local-3">Локальная J4</option><option value="local-4">Локальная TCP</option>
+      </select></label>
+      <div class="matrix-output" id="matrix-output"></div>
+      <table class="data-table joint-table"><thead><tr><th>Координаты</th><th>X, мм</th><th>Y, мм</th><th>Z, мм</th></tr></thead><tbody id="joint-coordinates"></tbody></table>
+    </dialog>
+    <dialog id="dls-dialog" aria-labelledby="dls-title">
+      <div class="dialog-title"><h2 id="dls-title">Обратная кинематика · DLS</h2><form method="dialog"><button class="icon-button" type="submit" aria-label="Закрыть расчёт DLS"><i data-lucide="x"></i></button></form></div>
+      <div class="settings-tabs" id="dls-tabs" role="tablist" aria-label="Данные расчёта">
+        <button id="tab-dls-overview" type="button" role="tab" aria-controls="dls-overview" aria-selected="true">Текущий шаг</button>
+        <button id="tab-dls-calculations" type="button" role="tab" aria-controls="dls-calculations" aria-selected="false" tabindex="-1">Расчёты</button>
+      </div>
+      <section id="history-inspection" hidden aria-label="Архивная поза">
+        <div class="analysis-actions"><strong id="history-inspection-caption"></strong><button id="restore-iteration" class="button" type="button">Восстановить и продолжить</button></div>
+        <div id="history-preview" aria-label="3D-предпросмотр архивной позы"></div>
+      </section>
+      <div id="dls-overview" role="tabpanel" aria-labelledby="tab-dls-overview">
+      <div id="dls-formulas" class="dls-formulas" aria-label="Формулы метода"></div>
+      <p class="dls-note" id="dls-note">Запустите расчёт, чтобы увидеть значения этой итерации.</p>
+      <section id="dls-values" hidden aria-label="Значения текущей итерации">
+        <p class="dls-note">Якобиан в начале шага, мм/рад. Строки X, Y, Z и столбцы J1–J4.</p>
+        <div class="matrix-output" id="dls-jacobian"></div>
+        <dl id="dls-data" class="dls-data"></dl>
+      </section>
+      </div>
+      <div id="dls-calculations" role="tabpanel" aria-labelledby="tab-dls-calculations" hidden></div>
+    </dialog>
+    <dialog id="telemetry-dialog" aria-labelledby="telemetry-title">
+      <div class="dialog-title"><h2 id="telemetry-title">Текущие параметры</h2><form method="dialog"><button class="icon-button" type="submit" aria-label="Закрыть данные"><i data-lucide="x"></i></button></form></div>
+      <dl class="dls-data telemetry-detail">
+        <dt>Цель X / Y / Z, мм</dt><dd id="metric-goal">—</dd>
+        <dt>Фактический TCP, мм</dt><dd id="metric-position">—</dd>
+        <dt>Фактическая ошибка ΔX / ΔY / ΔZ, мм</dt><dd id="metric-error-vector">—</dd>
+        <dt>Евклидова ошибка TCP, мм</dt><dd id="metric-error-norm">—</dd>
+        <dt>Математическая ошибка ΔX / ΔY / ΔZ, мм</dt><dd id="metric-solver-vector">—</dd>
+        <dt>Евклидова ошибка DLS, мм</dt><dd id="metric-solver-error">—</dd>
+        <dt>Время вычисления, мс</dt><dd id="metric-calculation">—</dd>
+        <dt>Позднейший шаг, мс</dt><dd id="metric-step-time">—</dd>
+        <dt>Демпфирование λ (настройка / эффективное)</dt><dd id="metric-damping">—</dd>
+        <dt>Критерий сходимости, мм</dt><dd id="metric-tolerance">—</dd>
+        <dt>Итерации</dt><dd id="metric-iterations">—</dd>
+        <dt>Тип движения</dt><dd id="movement-type">По суставам</dd>
+        <dt>Статус</dt><dd id="metric-status">—</dd>
+      </dl>
+    </dialog>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

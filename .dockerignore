@@ -1,0 +1,10 @@
+.git
+.gitignore
+.npm-cache
+node_modules
+dist
+playwright-report
+test-results
+test
+e2e
+*.log
