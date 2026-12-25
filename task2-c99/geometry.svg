@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="398" viewBox="0 0 1000 398" role="img" aria-labelledby="title description">
+  <title id="title">Проекции манипулятора для точки (24, 18, 32) см</title>
+  <desc id="description">Проекции 24 и 18 см дают вылет 30 см. Высота основания 12 см. Плечо длиной 20 см поднято на 16,26 градуса. Предплечье длиной 18 см наклонено к горизонтали на 53,13 градуса.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path fill="#202630" d="M0 0L9 4 0 8 2 4Z"/></marker>
+    <style>
+      text { font-family: "Times New Roman", "Liberation Serif", serif; font-size: 26px; fill: #141a21; }
+      .heading { font-size: 29px; font-weight: bold; text-anchor: middle; }
+      .axis { stroke: #202630; stroke-width: 2; marker-end: url(#arrow); }
+      .aux { stroke: #56636d; stroke-width: 2; stroke-dasharray: 8 5; fill: none; }
+      .link { stroke: #174b76; stroke-width: 8; fill: none; stroke-linejoin: round; }
+      .angle { stroke: #174b76; stroke-width: 2.5; fill: none; }
+      .point { fill: #142635; }
+    </style>
+  </defs>
+  <rect width="1000" height="398" fill="white"/>
+  <text class="heading" x="235" y="34">Вид сверху</text>
+  <text class="heading" x="733" y="34">Вертикальная плоскость</text>
+  <!-- Горизонтальная проекция. Масштаб 12 единиц на сантиметр. -->
+  <path class="axis" d="M70 340H454"/>
+  <path class="axis" d="M70 340V66"/>
+  <path class="aux" d="M70 124H358V340"/>
+  <path class="angle" d="M341 340V323H358 M144 340A74 74 0 0 0 129.2 295.6"/>
+  <path stroke="#174b76" stroke-width="5" d="M70 340L358 124"/>
+  <circle class="point" cx="70" cy="340" r="6"/>
+  <circle class="point" cx="358" cy="124" r="7"/>
+  <text x="42" y="370">O</text><text x="443" y="371">X</text><text x="42" y="81">Y</text>
+  <text x="358" y="102" text-anchor="middle">P (24, 18)</text>
+  <text x="214" y="375" text-anchor="middle">24 см</text><text x="370" y="239">18 см</text>
+  <text x="156" y="318">θ₁</text>
+  <text x="204" y="220" text-anchor="middle" transform="rotate(-36.87 204 220)">r = 30 см</text>
+  <!-- Плоскость движения. Масштаб 8 единиц на сантиметр. Локоть E (19,2 см по r и 17,6 см по Z). -->
+  <path class="axis" d="M587 340H958"/>
+  <path class="axis" d="M587 340V61"/>
+  <path class="aux" d="M587 244L827 84V340 M587 244H827 M740.6 199.2L855.8 165.6"/>
+  <path stroke="#646f77" stroke-width="8" d="M587 340V244"/>
+  <path class="link" d="M587 244L740.6 199.2L827 84"/>
+  <path class="angle" d="M664 244A77 77 0 0 0 660.92 222.44 M786.68 185.76A48 48 0 0 0 769.4 160.8 M811 244V228H827"/>
+  <g class="point">
+    <circle cx="587" cy="340" r="6"/><circle cx="587" cy="244" r="7"/>
+    <circle cx="740.6" cy="199.2" r="7"/><circle cx="827" cy="84" r="7"/>
+  </g>
+  <text x="559" y="369">O</text><text x="949" y="370">r</text><text x="558" y="78">Z</text>
+  <text x="560" y="250">S</text><text x="744" y="228">E</text><text x="843" y="90">T (30, 32)</text>
+  <text x="567" y="300" text-anchor="end">L₁ = 12</text>
+  <text x="660" y="278" text-anchor="middle">L₂ = 20</text>
+  <text x="845" y="134">L₃ = 18</text>
+  <text x="688" y="158" font-style="italic">d</text>
+  <text x="680" y="237">θ₂</text><text x="791" y="164">θ₃</text>
+  <text x="846" y="225">h = 20</text>
+  <text x="707" y="375" text-anchor="middle">r = 30 см</text>
+</svg>
